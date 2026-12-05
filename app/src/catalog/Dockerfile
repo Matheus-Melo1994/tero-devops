@@ -14,8 +14,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /catalog .
 
 # ---- Etapa 2: runtime (imagen final) ----
 FROM alpine:3.24
-# ca-certificates para HTTPS; adduser crea usuario no-root
-RUN apk add --no-cache ca-certificates && adduser -D -u 1000 app
+# apk upgrade: aplica los parches de Alpine publicados después de la imagen base
+# (busybox 1.37.0-r32, openssl 3.5.10-r0). ca-certificates para HTTPS; adduser crea usuario no-root
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates && adduser -D -u 1000 app
 WORKDIR /app
 # Solo lo necesario para correr: binario + JSON de datos
 COPY --from=builder /catalog /app/catalog
