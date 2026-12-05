@@ -1,0 +1,42 @@
+# Alarmas de Prod (tero-prod), 2026-12-05T21:15Z
+# Columnas: nombre | estado | métrica (namespace) | estadística | comparación umbral | períodos x segundos | datos faltantes | acción
+tero-prod-admin-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+tero-prod-alb-target-5xx | OK | HTTPCode_Target_5XX_Count (AWS/ApplicationELB) | Sum | GreaterThanThreshold 5 | 1 x 300s | notBreaching | tero-prod-alarms
+tero-prod-application-errors | OK | expresión: SUM(METRICS()) sobre los 6 filtros de logs level=error (Tero/Logs) | Sum | GreaterThanThreshold 10 | 1 x 300s | notBreaching | tero-prod-alarms
+tero-prod-carts-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+tero-prod-catalog-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+tero-prod-checkout-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+tero-prod-orders-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+tero-prod-synthetic-failing | OK | AllChecksPassed (Tero/Synthetics) | Minimum | LessThanThreshold 1 | 2 x 300s | breaching | tero-prod-alarms
+tero-prod-ui-no-healthy-targets | OK | HealthyHostCount (AWS/ApplicationELB) | Minimum | LessThanThreshold 1 | 3 x 60s | breaching | tero-prod-alarms
+# Total: 9 alarmas
+
+# Descripción de cada alarma (incluye la referencia al procedimiento de respuesta)
+tero-prod-admin-no-healthy-targets	Ningun ALB tiene una tarea sana de admin desde hace 3 minutos. Ver infra/README.md, Alarmas.
+tero-prod-alb-target-5xx	Los servicios detras del ALB devolvieron mas de 5 respuestas 5xx en 5 minutos. Ver infra/README.md, Alarmas.
+tero-prod-application-errors	Los servicios escribieron mas de 10 logs con level=error en 5 minutos. Ver infra/README.md, Alarmas.
+tero-prod-carts-no-healthy-targets	Ningun ALB tiene una tarea sana de carts desde hace 3 minutos. Ver infra/README.md, Alarmas.
+tero-prod-catalog-no-healthy-targets	Ningun ALB tiene una tarea sana de catalog desde hace 3 minutos. Ver infra/README.md, Alarmas.
+tero-prod-checkout-no-healthy-targets	Ningun ALB tiene una tarea sana de checkout desde hace 3 minutos. Ver infra/README.md, Alarmas.
+tero-prod-orders-no-healthy-targets	Ningun ALB tiene una tarea sana de orders desde hace 3 minutos. Ver infra/README.md, Alarmas.
+tero-prod-synthetic-failing	Tero no responde desde Internet: un chequeo sintetico fallo dos veces seguidas (o no corrio). Ver infra/README.md, Alarmas.
+tero-prod-ui-no-healthy-targets	Ningun ALB tiene una tarea sana de ui desde hace 3 minutos. Ver infra/README.md, Alarmas.
+
+# Historial de estados del último despliegue de Prod (hora local, UTC-3)
+# Mientras las tareas arrancaban no había destinos sanos ni chequeo sintético exitoso: las alarmas pasaron a ALARM y volvieron solas a OK.
+2026-12-05T17:44:56-03:00	tero-prod-synthetic-failing	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T17:47:48-03:00	tero-prod-alb-target-5xx	Alarm updated from INSUFFICIENT_DATA to OK
+2026-12-05T18:01:13-03:00	tero-prod-admin-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:01:30-03:00	tero-prod-ui-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:01:41-03:00	tero-prod-catalog-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:01:51-03:00	tero-prod-orders-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:02:03-03:00	tero-prod-carts-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:02:38-03:00	tero-prod-checkout-no-healthy-targets	Alarm updated from INSUFFICIENT_DATA to ALARM
+2026-12-05T18:04:03-03:00	tero-prod-carts-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:04:13-03:00	tero-prod-admin-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:04:30-03:00	tero-prod-ui-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:04:38-03:00	tero-prod-checkout-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:04:41-03:00	tero-prod-catalog-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:04:51-03:00	tero-prod-orders-no-healthy-targets	Alarm updated from ALARM to OK
+2026-12-05T18:05:56-03:00	tero-prod-synthetic-failing	Alarm updated from ALARM to OK
+2026-12-05T18:09:31-03:00	tero-prod-application-errors	Alarm updated from INSUFFICIENT_DATA to OK
