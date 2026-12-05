@@ -4,7 +4,8 @@
 # 2. terraform plan + apply con image_tag = SHA: nuevas task definitions y los servicios pasan a usarlas.
 #    El circuit breaker de ECS revierte solo un despliegue que no levanta.
 # 3. Gate de salida: los seis servicios estables, con la task definition de este SHA y el rollout
-#    COMPLETED (un rollback cuenta como falla), y el chequeo sintético pasando contra el ALB.
+#    COMPLETED (se espera a que deje de estar IN_PROGRESS; un rollback cuenta como falla), y el
+#    chequeo sintético pasando contra el ALB.
 #    Si algo falla, el job falla y el siguiente ambiente no se despliega.
 
 name: Deploy (ambiente)
@@ -88,9 +89,17 @@ jobs:
           services="$(terraform output -json ecs_service_names | jq -r '.[]')"
           # shellcheck disable=SC2086
           aws ecs wait services-stable --cluster "$cluster" --services $services
+          # services-stable termina cuando runningCount = desiredCount, pero ECS pasa el rollout a
+          # COMPLETED recién después de que las tareas nuevas superan los health checks del ALB
+          # (en Prod, con 2 tareas por servicio, hasta un minuto más tarde). Se espera a que el
+          # rollout salga de IN_PROGRESS, con un máximo de 10 minutos por servicio.
           for svc in $services; do
-            read -r td rollout running desired < <(aws ecs describe-services --cluster "$cluster" --services "$svc" \
-              --query "services[0].[deployments[?status=='PRIMARY']|[0].taskDefinition, deployments[?status=='PRIMARY']|[0].rolloutState, runningCount, desiredCount]" --output text)
+            for _ in $(seq 1 40); do
+              read -r td rollout running desired < <(aws ecs describe-services --cluster "$cluster" --services "$svc" \
+                --query "services[0].[deployments[?status=='PRIMARY']|[0].taskDefinition, deployments[?status=='PRIMARY']|[0].rolloutState, runningCount, desiredCount]" --output text)
+              [ "$rollout" = "IN_PROGRESS" ] || break
+              sleep 15
+            done
             image="$(aws ecs describe-task-definition --task-definition "$td" --query "taskDefinition.containerDefinitions[?name=='$svc'].image | [0]" --output text)"
             echo "$svc: $image rollout=$rollout $running/$desired"
             [[ "$image" == *":$SHA" ]] || { echo "::error::$svc corre $image, no $SHA (¿rollback del circuit breaker?)"; exit 1; }
