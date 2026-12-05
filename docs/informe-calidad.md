@@ -9,7 +9,7 @@ gate "Sonar way". Complementa el informe de seguridad de dependencias e imágene
 | Indicador | Estado |
 |---|---|
 | Quality gate | **Passed** (bloqueante en el pipeline: el job `quality` espera el resultado y falla si no aprueba) |
-| Issues abiertos | 69 (9 seguridad, 40 confiabilidad, 36 mantenibilidad) |
+| Issues abiertos | 69 (9 seguridad, 40 confiabilidad, 36 mantenibilidad; un issue puede afectar a más de una calidad, por eso las tres suman 85) |
 | Security hotspots | 0, rating A |
 | Duplicación | 0,0 % (excluidos los 4 loggers, ver ADR-06) |
 | Cobertura | no se mide (ADR-07) |
@@ -34,8 +34,18 @@ y cómo se trataron:
   contenedor es la forma correcta de escuchar; la exposición la controla el security group y el ALB,
   no el bind del proceso.
 - **`except` que oculta la traza** (`S8572`, `cart`). **Corregido**: `logger.exception`.
-- Los 9 restantes son medium/low sobre cabeceras y configuración de Express en `ui` y `admin`
-  (helmet, cookies, CORS). Ver recomendaciones.
+
+Los 9 que siguen abiertos (consultados en la API de SonarCloud el 05/12/2026, mismos totales que el 24/11):
+
+| Regla | Cant. | Severidad | Dónde | Qué señala |
+|---|---|---|---|---|
+| `docker:S6505` | 3 | medium | Dockerfiles de `ui`, `admin` y `checkout` | `npm ci` / `yarn install` sin `--ignore-scripts`: los scripts de instalación de las dependencias se ejecutan en el build |
+| `typescript:S5689` | 2 | low | `ui` y `admin` (`app.ts`) | Express envía la cabecera `X-Powered-By` con su versión |
+| `typescript:S5332` | 4 | low | `ui` (`app.ts`, URLs de catalog, carts, checkout y orders) | Llamadas por `http://` entre servicios |
+
+Las llamadas `http://` viajan por el ALB interno, dentro de las subnets privadas; cifrarlas exige
+certificados para un dominio interno que el lab no ofrece. Las otras cinco tienen corrección simple (ver
+recomendaciones).
 
 ### 2.2 Confiabilidad (40 issues, rating C)
 
@@ -47,11 +57,11 @@ y cómo se trataron:
 | (JS) Aserciones fuera de lugar | 3 | tests | Solo tests |
 | (TS/JS) Usar `Number.parseInt`/`Number.isNaN` en lugar de los globales | 5 | `ui`, `admin` | Legibilidad |
 | (Go) Reutilizar el `context` recibido en lugar de crear uno nuevo | 1 | `catalog` | Cancelaciones no se propagan; menor |
-| (TS) Funciones `async` sin `await` / promesas sin manejar | 2 | `checkout` | Un error en esa promesa no se registraría |
+| (TS) Función `async` sin `await` | 1 | `checkout` (`RedisCheckoutRepository.buildClient`) | Devuelve una promesa sin necesidad; sin efecto funcional |
 
 Lectura: 24 de las 40 son accesibilidad de un único archivo HTML estático del panel de administración.
-El rating C viene del volumen, no de la gravedad. Las dos que sí valen la pena corregir primero son las
-promesas sin manejar en `checkout` y el contexto en `catalog`.
+El rating C viene del volumen, no de la gravedad. La que sí afecta el comportamiento es el contexto en
+`catalog`.
 
 ### 2.3 Mantenibilidad (36 issues, rating A)
 
@@ -74,14 +84,15 @@ acción inmediata.
 
 Ordenadas por relación valor/esfuerzo. Las dos primeras son las únicas con impacto en producción.
 
-1. **`checkout`: manejar las promesas sueltas** (2 issues, ~15 min). Agregar `await` o `.catch` con log
-   de error; hoy un fallo ahí no deja rastro en los logs JSON y la alarma `application-errors` no lo
-   vería.
-2. **`catalog`: reutilizar el `context` de la petición** (1 issue, ~10 min). Pasar el `ctx` del handler
+1. **`catalog`: reutilizar el `context` de la petición** (1 issue, ~10 min). Pasar el `ctx` del handler
    a las consultas de GORM para que una petición cancelada no siga consumiendo la base.
-3. **`ui`/`admin`: cabeceras de seguridad en Express** (los 9 de seguridad, ~1 h). Agregar `helmet`,
-   marcar las cookies de sesión de `admin` como `HttpOnly`/`SameSite` y restringir CORS a los orígenes
-   del ALB. Bajaría el rating de seguridad de C a A.
+2. **Seguridad en el build y en Express** (5 de los 9 de seguridad, ~30 min). Agregar
+   `--ignore-scripts` a `npm ci` / `yarn install` en los Dockerfiles de `ui`, `admin` y `checkout`
+   (comprobando que ninguna dependencia necesite su script de instalación) y desactivar `X-Powered-By`
+   (`app.disable('x-powered-by')` o `helmet`) en `ui` y `admin`. Los 4 `S5332` (HTTP interno) se
+   aceptan con la justificación de la sección 2.1, o se resuelven con HTTPS en el ALB interno si hay
+   dominio y certificado.
+3. **`checkout`: quitar el `async` innecesario de `buildClient`** (1 issue, ~5 min).
 4. **`admin/public/index.html`: accesibilidad** (24 issues, ~2 h). Asociar cada `label` a su `input`
    con `for`/`id`. Es mecánico y baja confiabilidad de C a A, pero no cambia el comportamiento.
 5. **`replace` → `replaceAll` y `Number.*`** (11 issues, ~30 min). Cambios de una línea; se pueden
