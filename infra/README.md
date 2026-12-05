@@ -161,6 +161,14 @@ aprobadas). Evidencia en `docs/evidencias/08-observabilidad/` (número de cuenta
   las tareas arrancaban, las de destinos sanos y la del chequeo sintético pasaron a ALARM y volvieron solas
   a OK. Ver `alarmas-prod.txt`.
 - **Servicios**: 6/6 en `COMPLETED 2/2` y chequeo sintético `all_passed=true`. Ver `servicios-prod.txt`.
+- **Capturas de la consola**: tomadas con Prod creado por el pipeline (Deploy #9; ver
+  `docs/evidencias/02-cicd/deploy-9-automatico-prod-2026-12-05.md`), después de 25 rondas de pruebas de
+  integración, todas aprobadas. Son estas:
+  - `consola-dashboard-prod-3h.png` y `consola-dashboard-prod-1h.png`: el dashboard.
+  - `consola-alarmas-prod.png`: las nueve alarmas en OK.
+  - `consola-alarma-synthetic-grafico.png` y `consola-alarma-synthetic-historial.png`: la condición
+    `AllChecksPassed < 1` en 2 de 2 períodos y el paso a ALARM y vuelta a OK con aviso al tópico SNS.
+  - `consola-logs-insights-prod.png`: una consulta sobre los seis log groups.
 
 ## Datos y secretos
 
