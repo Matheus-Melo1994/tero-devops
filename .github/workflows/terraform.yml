@@ -1,6 +1,6 @@
-# Validación de IaC (semana 2 del plan): corre solo cuando cambia algo en infra/.
+# Validación de IaC: corre solo cuando cambia algo en infra/.
 # fmt + validate + tflint no necesitan credenciales de AWS.
-# plan y apply se agregan cuando haya cuenta (con OIDC, sin access keys en el repo).
+# plan y apply por ambiente los corre deploy-env.yml (llamado desde deploy.yml).
 
 name: Terraform
 
@@ -33,6 +33,9 @@ jobs:
 
       - name: Validate
         run: terraform validate
+
+      - name: Validate (bootstrap del backend)
+        run: terraform -chdir=bootstrap init -backend=false && terraform -chdir=bootstrap validate
 
       - uses: terraform-linters/setup-tflint@v4
         with:

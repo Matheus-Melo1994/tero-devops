@@ -1,12 +1,14 @@
 # Infraestructura (Terraform)
 
-Toda la infraestructura de Tero en AWS, salvo el bucket del estado y su tabla de lock, se define acá (bloque 7 de la letra).
+Toda la infraestructura de Tero en AWS se define acá (bloque 7 de la letra). El backend del estado (bucket S3 y
+tabla de lock) está en `bootstrap/`, un root module aparte con estado local.
 
 ## Estructura
 
 ```
 infra/
 ├── backend.tf          estado remoto en S3 + lock en DynamoDB (el bucket se pasa en el init)
+├── bootstrap/          bucket del estado (versionado, cifrado, sin acceso público) y tabla del lock
 ├── providers.tf        provider AWS con tags por defecto
 ├── versions.tf         versiones fijadas de Terraform y providers
 ├── variables.tf        variables raíz
@@ -45,8 +47,8 @@ Todos los comandos llevan el perfil de la cuenta; nada lleva el número de cuent
    ```
 
 2. **Backend** (una vez por cuenta). Si `aws s3api head-bucket --bucket <bucket>` responde, ya existe:
-   se reutiliza, nunca se crea otro estado vacío. Si no, se crea con los comandos de `backend.tf`. El nombre
-   del bucket es único en todo AWS; cada cuenta usa el suyo y se pasa en el init.
+   se reutiliza, nunca se crea otro estado vacío. Si no, se crea con `bootstrap/` (instrucciones en su
+   `main.tf`). El nombre del bucket es único en todo AWS; cada cuenta usa el suyo y se pasa en el init.
 
    ```bash
    cd infra
@@ -62,7 +64,7 @@ Todos los comandos llevan el perfil de la cuenta; nada lleva el número de cuent
    terraform apply -var-file=environments/dev.tfvars -target='module.ecr'
    ```
 
-4. **Imágenes**. El código de Terraform sale de esta rama (o de main con este cambio); las imágenes, de un
+4. **Imágenes**. El código de Terraform sale de `main`; las imágenes, de un
    commit de main cuyo CI terminó bien y publicó las seis en GHCR. Ese SHA es `image_tag`; no tienen por qué
    ser el mismo commit. Se copian sin reconstruir y se comprueba que el digest en ECR sea el de GHCR
    (los tags de ECR son inmutables). El pipeline de deploy hace lo mismo con `skopeo copy --preserve-digests`.
@@ -106,6 +108,9 @@ Comprobado en la cuenta del lab (con la API y `aws iam simulate-principal-policy
   saca de rotación las tareas que no pasan `/health`.
 - **Roles**: ECS y la Lambda usan `LabRole` (`existing_iam_role_name` en los tfvars). En una cuenta sin esa
   restricción se deja en `null` y Terraform crea roles propios con permisos mínimos.
+- **Bucket del estado**: el provider no puede leer la configuración de Object Lock
+  (`s3:GetBucketObjectLockConfiguration` negado), así que `aws_s3_bucket` falla. El bucket se crea con
+  `aws s3api create-bucket` y `bootstrap/` administra su versionado, cifrado y bloqueo público, y la tabla.
 - **Pipeline**: el lab tampoco permite OIDC; el pipeline usa las credenciales temporales del lab como
   secretos del environment, que vencen al cerrar la sesión y hay que renovar antes de cada despliegue.
 
