@@ -1,0 +1,53 @@
+# Logs de Prod en CloudWatch, 2026-12-05T21:15Z (últimos 60 minutos)
+# Log groups:
+/ecs/tero-prod/admin	14
+/ecs/tero-prod/carts	14
+/ecs/tero-prod/catalog	14
+/ecs/tero-prod/checkout	14
+/ecs/tero-prod/orders	14
+/ecs/tero-prod/ui	14
+
+# 1) Por log group: líneas totales y cuántas son JSON con el campo service (Logs Insights extrae los campos del JSON)
+@log=<cuenta>:/ecs/tero-prod/admin  lineas=138  json_con_service=127
+@log=<cuenta>:/ecs/tero-prod/carts  lineas=320  json_con_service=309
+@log=<cuenta>:/ecs/tero-prod/ui  lineas=522  json_con_service=522
+@log=<cuenta>:/ecs/tero-prod/checkout  lineas=217  json_con_service=217
+@log=<cuenta>:/ecs/tero-prod/catalog  lineas=202  json_con_service=191
+@log=<cuenta>:/ecs/tero-prod/orders  lineas=178  json_con_service=155
+# registros escaneados: 1577
+
+# 2) Por servicio y nivel
+service=admin  level=info  lineas=129
+service=carts  level=info  lineas=309
+service=catalog  level=info  lineas=191
+service=checkout  level=info  lineas=217
+service=orders  level=info  lineas=155
+service=ui  level=info  lineas=537
+service=ui  level=warn  lineas=2
+# registros escaneados: 1596
+
+# 3) Búsqueda y filtro por campos del JSON: accesos HTTP por servicio y status
+service=admin  status=200  pedidos=128  ms_promedio=1.2542
+service=carts  status=200  pedidos=199  ms_promedio=1.4198
+service=carts  status=201  pedidos=30  ms_promedio=10.7167
+service=carts  status=202  pedidos=60  ms_promedio=3.5115
+service=carts  status=404  pedidos=15  ms_promedio=2.2236
+service=catalog  status=200  pedidos=187  ms_promedio=1.6324
+service=checkout  status=200  pedidos=128  ms_promedio=1.8448
+service=checkout  status=201  pedidos=30  ms_promedio=24.0932
+service=checkout  status=404  pedidos=29  ms_promedio=7.9797
+service=orders  status=200  pedidos=137  ms_promedio=0.8382
+service=orders  status=201  pedidos=15  ms_promedio=7.9929
+service=ui  status=200  pedidos=352  ms_promedio=6.4306
+service=ui  status=201  pedidos=58  ms_promedio=25.3525
+service=ui  status=202  pedidos=59  ms_promedio=9.5042
+service=ui  status=404  pedidos=60  ms_promedio=9.4446
+# registros escaneados: 1530
+
+# 4) Una línea de ejemplo por servicio (tal como se guarda)
+{"timestamp":"2026-12-05T21:01:45.595Z","service":"admin","level":"info","message":"HTTP request","method":"GET","route":"/health","status":200,"duration_ms":11.108879}
+{"timestamp": "2026-12-05T21:01:51.278693Z", "service": "carts", "level": "info", "message": "HTTP request", "method": "GET", "route": "/health", "status": 200, "duration_ms": 2.925}
+{"timestamp":"2026-12-05T21:01:48.109118075Z","level":"info","message":"HTTP request","service":"catalog","method":"GET","route":"/health","status":200,"duration_ms":0.044}
+{"timestamp":"2026-12-05T21:01:48.125Z","service":"checkout","level":"info","message":"HTTP request","method":"GET","route":"/health","status":200,"duration_ms":11.14585}
+{"timestamp":"2026-12-05T21:01:45.078095953Z","level":"info","message":"HTTP request","service":"orders","method":"GET","route":"/health","status":200,"duration_ms":0.048}
+{"timestamp":"2026-12-05T21:01:55.676Z","service":"ui","level":"info","message":"HTTP request","method":"GET","route":"/health","status":200,"duration_ms":19.500767}

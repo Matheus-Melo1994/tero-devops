@@ -1,0 +1,13 @@
+# Servicios ECS de Prod, 2026-12-05T21:15Z
+admin	2	2	COMPLETED
+carts	2	2	COMPLETED
+catalog	2	2	COMPLETED
+checkout	2	2	COMPLETED
+orders	2	2	COMPLETED
+ui	2	2	COMPLETED
+
+# Chequeo sintético (invocación manual)
+all_passed=true
+  ui-health: 200 44.6 ms
+  catalog-products: 200 32.9 ms
+  admin-panel: 200 27.1 ms

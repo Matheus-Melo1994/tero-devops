@@ -1,0 +1,18 @@
+# Dashboard tero-prod-operacion, 2026-12-05T21:15Z
+tero-prod-operacion	2026-12-05T18:08:41-03:00 (última modificación)
+1. [alarm] Alarmas (prod)
+2. [metric] Chequeo sintético: éxito por chequeo (1 = ok)
+3. [metric] Chequeo sintético: latencia (ms)
+4. [metric] ALB: pedidos y errores
+5. [metric] Tiempo de respuesta p95 por servicio (s)
+6. [metric] Tareas sanas en el ALB por servicio
+7. [metric] ECS: tareas en ejecución
+8. [metric] ECS: CPU por servicio (%)
+9. [metric] ECS: memoria por servicio (%)
+10. [metric] Logs con level=error por servicio
+11. [log] Últimos errores (logs JSON)
+12. [metric] RDS PostgreSQL
+13. [metric] ElastiCache Redis
+
+# Imagen: dashboard-prod.png (los 11 widgets de métricas, últimos 45 minutos, horas en UTC),
+# generada con aws cloudwatch get-metric-widget-image a partir de la definición del dashboard.

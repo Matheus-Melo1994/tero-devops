@@ -145,6 +145,31 @@ publica `Success`, `LatencyMs` y `AllChecksPassed` en `Tero/Synthetics`. Prueba 
 | `<amb>-alb-target-5xx` | los servicios devuelven más de 5 respuestas 5xx en 5 minutos | Widget "Últimos errores" del dashboard: `service`, `route` y `error_type`. Revisar RDS/Redis (conexiones, CPU) y el último despliegue. |
 | `<amb>-application-errors` | más de 10 logs con `level=error` en 5 minutos (los seis servicios) | Mismo widget; el gráfico "Logs con level=error por servicio" muestra cuál. |
 
+### Verificación en Prod (05/12/2026)
+
+Prod desplegado con el SHA `2663517` y tráfico generado con las pruebas de integración (15 rondas, todas
+aprobadas). Evidencia en `docs/evidencias/08-observabilidad/` (número de cuenta reemplazado por `<cuenta>`):
+
+- **Dashboard** `tero-prod-operacion`: 13 widgets con datos (chequeo sintético, pedidos y errores del ALB,
+  p95 por servicio, tareas sanas, CPU y memoria de ECS, logs de error, RDS y Redis). Ver
+  `dashboard-prod.png` y `dashboard-prod.txt`.
+- **Logs**: los seis servicios escriben JSON en `/ecs/tero-prod/<servicio>` (retención 14 días). Logs
+  Insights extrae `service`, `level`, `status` y `duration_ms` sin parseo adicional. Las únicas líneas
+  que no son JSON son la salida de `psql` del contenedor `db-init`. Ver `logs-prod.txt`.
+- **Alarmas**: las nueve alarmas, con métrica, umbral y períodos, en estado OK y con acción hacia
+  `tero-prod-alarms`. La respuesta de cada una es la de la tabla anterior. El historial muestra que, mientras
+  las tareas arrancaban, las de destinos sanos y la del chequeo sintético pasaron a ALARM y volvieron solas
+  a OK. Ver `alarmas-prod.txt`.
+- **Servicios**: 6/6 en `COMPLETED 2/2` y chequeo sintético `all_passed=true`. Ver `servicios-prod.txt`.
+- **Capturas de la consola**: tomadas con Prod creado por el pipeline (Deploy #9; ver
+  `docs/evidencias/02-cicd/deploy-9-automatico-prod-2026-12-05.md`), después de 25 rondas de pruebas de
+  integración, todas aprobadas. Son estas:
+  - `consola-dashboard-prod-3h.png` y `consola-dashboard-prod-1h.png`: el dashboard.
+  - `consola-alarmas-prod.png`: las nueve alarmas en OK.
+  - `consola-alarma-synthetic-grafico.png` y `consola-alarma-synthetic-historial.png`: la condición
+    `AllChecksPassed < 1` en 2 de 2 períodos y el paso a ALARM y vuelta a OK con aviso al tópico SNS.
+  - `consola-logs-insights-prod.png`: una consulta sobre los seis log groups.
+
 ## Datos y secretos
 
 - **PostgreSQL** (RDS, subnets privadas): una instancia con las tres bases de Tero. RDS crea `orders`;
