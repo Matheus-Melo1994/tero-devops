@@ -7,11 +7,14 @@ Tero es una tienda en línea basada en microservicios. Permite explorar un catá
 ## Requisitos previos
 
 - [Docker](https://docs.docker.com/get-docker/) 24+
-- [Docker Compose](https://docs.docker.com/compose/install/) v2.20+
+- [Docker Compose](https://docs.docker.com/compose/install/) v2.24+
 
 ## Inicio rápido
 
+Las credenciales no tienen valores por defecto: se definen en `app/.env`, que no se versiona. Desde `app/`:
+
 ```bash
+cp .env.example .env    # completar las contraseñas y el secreto antes de levantar
 docker compose up --build
 ```
 
@@ -20,9 +23,10 @@ docker compose up --build
 | Tienda   | http://localhost:8080 |
 | Admin    | http://localhost:8081 |
 
-Credenciales del admin por defecto: `admin` / `admin`
+El panel Admin usa `ADMIN_USERNAME` y `ADMIN_PASSWORD` de `.env`. Desde la raíz del repositorio el mismo
+comando lleva `--env-file app/.env -f app/docker-compose.yml` (ver el [README principal](../README.md)).
 
-## Comandos útiles
+## Comandos útiles (desde `app/`)
 
 ```bash
 # Detener los servicios
@@ -124,8 +128,13 @@ docker compose logs -f <servicio>
 
 ## Variables de entorno
 
+Valores que `docker-compose.yml` pasa a cada servicio. Las contraseñas y el secreto JWT no tienen valor por
+defecto ni en el código ni en el repositorio: salen de `app/.env` (ver `app/.env.example`), y Admin no
+arranca si falta alguno. En AWS los mismos
+secretos los genera Terraform en Secrets Manager y ECS los inyecta (ver `infra/README.md`).
+
 ### UI
-| Variable                        | Descripción                  | Default               |
+| Variable                        | Descripción                  | Valor en Compose      |
 |---------------------------------|------------------------------|-----------------------|
 | `RETAIL_UI_ENDPOINTS_CATALOG`   | URL del servicio catalog     | `http://catalog:8080` |
 | `RETAIL_UI_ENDPOINTS_CARTS`     | URL del servicio cart        | `http://carts:8080`   |
@@ -133,25 +142,28 @@ docker compose logs -f <servicio>
 | `RETAIL_UI_ENDPOINTS_ORDERS`    | URL del servicio orders      | `http://orders:8080`  |
 
 ### Catalog / Orders / Cart
-| Variable                               | Descripción           | Default          |
-|----------------------------------------|-----------------------|------------------|
-| `RETAIL_CATALOG_PERSISTENCE_PROVIDER`  | Tipo de persistencia  | `postgres`       |
-| `RETAIL_CATALOG_PERSISTENCE_ENDPOINT`  | Host:Puerto de la DB  | `db:5432`        |
-| `DB_PASSWORD`                          | Contraseña PostgreSQL | `retailpassword` |
+| Servicio | Variables de conexión                                                          | Valor en Compose |
+|----------|--------------------------------------------------------------------------------|------------------|
+| catalog  | `RETAIL_CATALOG_PERSISTENCE_ENDPOINT`, `..._DB_NAME`                           | `db:5432`, `catalogdb` |
+| orders   | `RETAIL_ORDERS_PERSISTENCE_ENDPOINT`, `..._NAME`                               | `db:5432`, `orders` |
+| cart     | `CART_POSTGRES_HOST`, `CART_POSTGRES_PORT`, `CART_POSTGRES_DB`                 | `db`, `5432`, `cartdb` |
+| los tres | usuario y contraseña (`..._USER`/`..._USERNAME`, `..._PASSWORD`)               | `POSTGRES_USER` y `POSTGRES_PASSWORD` de `.env` |
 
 ### Checkout
-| Variable                                   | Descripción              | Default               |
-|--------------------------------------------|--------------------------|------------------------|
+| Variable                                   | Descripción              | Valor en Compose      |
+|--------------------------------------------|--------------------------|-----------------------|
 | `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER`     | Tipo de persistencia     | `redis`               |
 | `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL`    | URL de Redis             | `redis://redis:6379`  |
 | `RETAIL_CHECKOUT_ENDPOINTS_ORDERS`         | URL del servicio orders  | `http://orders:8080`  |
 
 ### Admin
-| Variable            | Descripción                | Default                   |
-|---------------------|----------------------------|---------------------------|
-| `ADMIN_USERNAME`    | Usuario administrador      | `admin`                   |
-| `ADMIN_PASSWORD`    | Contraseña administrador   | `admin`                   |
-| `ADMIN_JWT_SECRET`  | Secreto para tokens JWT    | `change-me-in-production` |
+| Variable            | Descripción                | Valor en Compose            |
+|---------------------|----------------------------|-----------------------------|
+| `DB_HOST`, `DB_PORT`| Base de datos              | `db`, `5432`                |
+| `DB_USER`, `DB_PASSWORD` | Usuario y contraseña de PostgreSQL | `POSTGRES_USER` y `POSTGRES_PASSWORD` de `.env` |
+| `ADMIN_USERNAME`    | Usuario administrador (no es secreto; `admin` si falta) | `.env` |
+| `ADMIN_PASSWORD`    | Contraseña administrador   | `.env`                      |
+| `ADMIN_JWT_SECRET`  | Secreto para tokens JWT    | `.env`                      |
 
 ---
 

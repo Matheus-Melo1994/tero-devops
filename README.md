@@ -103,7 +103,7 @@ Resultado esperado: **2 aprobadas, 0 fallidas, código de salida 0**. Detalle de
 | Tests | Node test runner | Las 2 pruebas de integración |
 | Publicación | GHCR | Solo en push a `main` y si pasaron todos los controles; publica la imagen escaneada, tag por SHA y `latest` |
 
-Orden: secretos → SAST + calidad + SCA → build + escaneo → tests → publicación. Si falla la detección de secretos no corre ningún otro job; SCA además requiere SAST; la publicación solo corre si aprobaron todos los controles.
+Orden: primero Gitleaks; si encuentra un secreto no corre ningún otro job. Después arrancan en paralelo SAST, calidad, build + escaneo de imagen y pruebas de integración; el SCA espera además a SAST. La publicación corre al final y solo si aprobaron todos.
 
 **Gates de Trivy (bloqueantes desde la issue #59).** Los jobs de SCA y de build usan Trivy v0.76.2 con `severity: CRITICAL,HIGH` e `ignore-unfixed: false`. Cada uno corre dos pasos: un reporte JSON completo (`exit-code: '0'`, solo evidencia) y el gate (`exit-code: '1'`), que corta el job con el código de salida de Trivy. No hay `continue-on-error`. Las únicas excepciones son las de `.trivyignore.yaml`: una por CVE y versión exacta, con justificación y fecha de vencimiento (al vencer, el gate vuelve a bloquear). Los reportes se suben como artifacts aunque el gate falle (`trivy-sca` y `trivy-image-<servicio>`, 30 días).
 
@@ -111,7 +111,7 @@ Orden: secretos → SAST + calidad + SCA → build + escaneo → tests → publi
 
 **Publicación sin reconstruir.** `publish` depende de `gitleaks`, `sast`, `quality`, `sca`, `build` e `integration`: si cualquiera falla, no corre. No vuelve a construir: descarga el `image.tar` que el job de build exportó después de aprobar el gate, comprueba que su ID coincide con el registrado al escanear (`image-id.txt`) y publica esa misma imagen.
 
-`.github/workflows/terraform.yml` corre en PRs que toquen `infra/`: `terraform fmt`, `validate` y `tflint`.
+`.github/workflows/terraform.yml` corre en PRs y pushes a `main` que toquen `infra/`: `terraform fmt`, `validate` y `tflint`.
 
 **Verificación de los gates.** Comprobado en local con la misma versión y las mismas opciones de Trivy que usa el pipeline (detalle en `validation.negative_case` del JSON de evidencia):
 
@@ -195,5 +195,10 @@ Se usó **Claude (Anthropic)** como asistente durante todo el proyecto, con esto
 - Borradores de código de infraestructura (módulo ECS inicial, diagramas en Mermaid/draw.io) y de documentación (ADRs, informe de calidad, este README), siempre revisados, ajustados y validados por el equipo (`terraform validate`, `tflint`, pipeline en verde).
 - Revisión de pull requests del compañero: lectura del diff y lista de observaciones, que después se discutieron entre los integrantes.
 - Diagnóstico de errores del pipeline (tags de actions, falsos positivos de Sonar, duplicación entre loggers).
+
+Se usó además **Codex (OpenAI)** para revisar la entrega contra la letra y la rúbrica antes de entregar. Sus
+observaciones se comprobaron una por una contra el código y SonarCloud; las válidas se corrigieron
+(credenciales por defecto en Admin, backend del estado fuera de Terraform, conteos del informe de calidad)
+y una se descartó (el desglose de issues de Sonar era correcto).
 
 Todo el contenido generado fue verificado contra el código, los workflows y la documentación oficial de las herramientas antes de incorporarse. Las decisiones (qué aceptar en Sonar, qué excluir, cómo adaptar a Academy) las tomó el equipo; la IA aportó opciones y argumentos. Ambos integrantes pueden explicar y defender cada parte de lo entregado.

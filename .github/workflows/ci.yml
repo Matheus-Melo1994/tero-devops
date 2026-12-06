@@ -1,9 +1,10 @@
 # Pipeline de CI: corre en cada PR y en cada push a main.
-# Etapas: secretos → SAST + calidad + SCA → build + escaneo de imagen → pruebas de integración → publicar en GHCR.
+# Etapas: secretos → en paralelo SAST, calidad, build + escaneo de imagen y pruebas de integración
+# (SCA espera a SAST) → publicar en GHCR.
 # Gates de Trivy bloqueantes (issue #59): CRITICAL/HIGH con o sin parche cortan el pipeline.
 # Publicar exige que pasen secretos, SAST, quality gate de SonarCloud, SCA, escaneo de imagen y pruebas,
 # y publica la misma imagen que se escaneó (no se reconstruye).
-# Próximas: deploy.
+# El despliegue a Dev → Test → Prod lo hace deploy.yml cuando este workflow termina bien en main.
 
 name: CI
 

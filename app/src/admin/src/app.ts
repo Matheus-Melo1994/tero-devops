@@ -16,13 +16,24 @@ const asyncHandler = (handler: (req: Request, res: Response) => Promise<void>) =
     handler(req, res).catch(next);
   };
 
-const JWT_SECRET   = process.env.ADMIN_JWT_SECRET   || 'change-me-in-production';
+// Los secretos no tienen valor por defecto: llegan de .env (Compose) o de Secrets Manager (ECS).
+// Si falta alguno el proceso no arranca, en lugar de quedar con una clave conocida.
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    log('error', 'Missing required environment variable', { variable: name });
+    process.exit(1);
+  }
+  return value;
+}
+
+const JWT_SECRET   = requiredEnv('ADMIN_JWT_SECRET');
 const ADMIN_USER   = process.env.ADMIN_USERNAME      || 'admin';
-const ADMIN_PASS   = process.env.ADMIN_PASSWORD      || 'admin';
+const ADMIN_PASS   = requiredEnv('ADMIN_PASSWORD');
 const DB_HOST      = process.env.DB_HOST             || 'db';
 const DB_PORT      = parseInt(process.env.DB_PORT    || '5432');
 const DB_USER      = process.env.DB_USER             || 'retail_user';
-const DB_PASS      = process.env.DB_PASSWORD         || 'retailpassword';
+const DB_PASS      = requiredEnv('DB_PASSWORD');
 
 const catalogDb = new Pool({ host: DB_HOST, port: DB_PORT, database: 'catalogdb', user: DB_USER, password: DB_PASS });
 const ordersDb  = new Pool({ host: DB_HOST, port: DB_PORT, database: 'orders',    user: DB_USER, password: DB_PASS });
